@@ -1,5 +1,7 @@
 #lang nanopass
 
+(provide (all-defined-out))
+
 ; I mostly just included features of the Plait language that I use. Other
 ; features could be added in the future.
 
@@ -142,82 +144,61 @@
        (not (keyword? v))))
 
 
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Example Programs
 
 (define example-prog1
-  '((define-type Exn
-      (numE [n : Number])
-      (addE [e1 : Exn] [e2 : Exn])
+  '((define-type Lam
       (identE [id : Symbol])
-      (appE [e1 : Exn] [e2 : Exn])
-      (lamE [arg : Symbol] [body : Exn])
-      (tryE [body : Exn] [handler : Exn])
-      (raiseE))
+      (lamE [arg : Symbol] [body : Lam])
+      (appE [e1 : Lam] [e2 : Lam])
+      (numE [n : Number])
+      (addE [e1 : Lam] [e2 : Lam]))
 
-    (define-type ExnValue
-      (lamV [id : Symbol] [body : Exn])
-      (numV [n : Number]))
-    (subst : (Exn Symbol Exn -> Exn))
-    (define (subst e1 x e2)
-      (type-case Exn e1
-        [(numE n) (numE n)]
-        [(addE l r)
-         (addE (subst l x e2) (subst r x e2))]
-        [(identE id)
-         (if (equal? id x) e2 (identE id))]
-        [(appE l r)
-         (appE (subst l x e2) (subst r x e2))]
-        [(lamE arg body)
-         (if (equal? x arg)
-             (lamE arg body)
-             (lamE arg (subst body x e2)))]
-        [(tryE body handler)
-         (tryE (subst body x e2)
-               (subst handler x e2))]
-        [(raiseE) (raiseE)]))
+    (define-type Value
+      (numV [n : Number])
+      (lamV [arg : Symbol] [body : Lam]))
+    
+    (define (value->lam l)
+      (type-case Value l
+                 [(numV n) (numE n)]
+                 [(lamV arg body) (lamE arg body)]))
 
+    (define (subst id v e)
+      (type-case Lam e
+                 [(identE id2)
+                  (if (equal? id id2)
+                      (value->lam v)
+                      (identE id2))]
+                 [(lamE arg body)
+                  (if (equal? arg id)
+                      (lamE arg body)
+                      (lamE arg (subst id v body)))]
+                 [(appE e1 e2)
+                  (appE (subst id v e1)
+                        (subst id v e2))]
+                 [(numE n) (numE n)]
+                 [(addE e1 e2)
+                  (addE (subst id v e1)
+                        (subst id v e2))]))
 
-    (interp-exn : (Exn (-> 'a) (ExnValue -> 'a) -> 'a))
-    (define (interp-exn e handlek k)
-      (type-case Exn e
-        [(numE n) (k (numV n))]
-        [(addE e1 e2)
-         (interp-exn e1 handlek
-                     (λ (r1)
-                       (interp-exn e2 handlek
-                                   (λ (r2)
-                                     (k (numV (+
-                                               (numV-n r1)
-                                               (numV-n r2))))))))]
-        [(raiseE)
-         ; drop the default continuation k
-         (handlek)]
-        [(tryE body handler)
-         (interp-exn body
-                     (λ () (interp-exn handler
-                                       handlek
-                                       k))
-                     k)]
-        [(lamE id body)
-         (k (lamV id body))]
-        [(appE e1 e2)
-         (interp-exn e1
-                     handlek
-                     (λ (r1)
-                       (interp-exn e2 handlek
-                                   (λ (r2)
-                                     ; r1 should be lamV x body
-                                     ; interpret body with r2 substituted for x
-                                     (error 'finish "")
-                                     ))))
-         ]))
-
-    (test/exn (interp-exn (raiseE)
-                          (λ () (error 'runtime "uncaught exception"))
-                          (λ (x) 10))
-              "runtime")
-
-    (test (interp-exn (numE 10)
-                      (λ () (error 'runtime "uncaught exception"))
-                      (λ (x) "hello"))
-          "hello")))
-
+    (define (interp l)
+      (type-case Lam l
+                 [(identE id) (error 'unbound-id "")]
+                 [(lamE arg body)
+                  (lamV arg body)]
+                 [(appE e1 e2)
+                  (let* ([v1 (interp e1)]
+                         [v2 (interp e2)])
+                    (type-case Value v1
+                               [(lamV arg body)
+                                (interp (subst arg v2 body))]
+                               [(numV n) (error 'bad-app "")]))]
+                 [(numE n)
+                  (numV n)]
+                 [(addE e1 e2)
+                  (let* ([v1 (interp e1)]
+                         [v2 (interp e2)])
+                    (if (and (numV? v1) (numV? v2))
+                        (numV (+ (numV-n v1) (numV-n v2)))
+                        (error 'bad-add "")))]))))
