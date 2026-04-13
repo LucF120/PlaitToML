@@ -5,7 +5,8 @@
 (provide (all-defined-out))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;; Plait2: let becomes a lambda
+;; Plait2: let becomes a beta redex, so we don't change the semantics of the
+;; language by nesting lets
 
 (define-language Plait2
   (extends Plait)
