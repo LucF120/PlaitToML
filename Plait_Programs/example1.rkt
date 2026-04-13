@@ -10,12 +10,14 @@
 (define-type Value
   (numV [n : Number])
   (lamV [arg : Symbol] [body : Lam]))
-   
+
+(value->lam : (Value -> Lam))
 (define (value->lam l)
   (type-case Value l
              [(numV n) (numE n)]
              [(lamV arg body) (lamE arg body)]))
 
+(subst : (Symbol Value Lam -> Lam))
 (define (subst id v e)
   (type-case Lam e
              [(identE id2)
@@ -34,6 +36,7 @@
               (addE (subst id v e1)
                     (subst id v e2))]))
 
+(interp : (Lam -> Value))
 (define (interp l)
   (type-case Lam l
              [(identE id) (error 'unbound-id "")]
