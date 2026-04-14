@@ -11,8 +11,8 @@
   (numV [n : Number])
   (lamV [arg : Symbol] [body : Lam]))
 
-(value->lam : (Value -> Lam))
-(define (value->lam l)
+(valuetolam : (Value -> Lam))
+(define (valuetolam l)
   (type-case Value l
              [(numV n) (numE n)]
              [(lamV arg body) (lamE arg body)]))
@@ -22,7 +22,7 @@
   (type-case Lam e
              [(identE id2)
               (if (equal? id id2)
-                  (value->lam v)
+                  (valuetolam v)
                   (identE id2))]
              [(lamE arg body)
               (if (equal? arg id)

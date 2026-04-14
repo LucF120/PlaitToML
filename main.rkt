@@ -15,7 +15,20 @@
 (define (main)
   (command-line
    #:args (filepath)
-          ; Read from file 
+          ; Read from file
+   (let* ([prog           (read-program filepath)]
+          ; Parse the program 
+          [->Plait        (parse-Plait    prog)]
+          ; Simplify
+          [->Plait5       (simplify       ->Plait)]
+          ; CodeGen
+          [->ML           (CodeGen        ->Plait5)])
+     (display-lines-to-file ->ML (string-append filepath ".ml")
+                            #:exists 'replace))))
+
+; For debugging 
+#;(define (main)
+  (let ([filepath "Plait_Programs/example1.rkt"])
    (let* ([prog           (read-program filepath)]
           ; Parse the program 
           [->Plait        (parse-Plait     prog)]
