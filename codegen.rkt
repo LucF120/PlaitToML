@@ -6,19 +6,12 @@
 
 (provide (all-defined-out))
 
-; I'm basically treating the simplified Plait prog
-; as the ML Intermediate Representation since it is so similar.
-
-;; I also made very little effort to format the outputted code better, but this
+;; I made very little effort to format the outputted code better, but this
 ;; is not too hard to improve
 
 ;; TODO: Fixes needed
-;DONE     ;;   - Symbol type doesn't exist in ML, might need runtime handling
-;DONE     ;;   - capitalization rules: types must be lowercase, variants uppercase, fields lowercase
-;DONE     ;;   - calling a type constructor should now be a record
-;DONE     ;;        - predicate functions and field accessor functions
-          ;;;  - hash table support.
-          ;;;  - list support 
+;;;  - hash table support.
+;;;  - list support 
 (define-pass CodeGen : IR (ir) -> * ()
   (definitions
     (define out '())
